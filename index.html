@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Eel.co — Conveyor Factory Tycoon</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="screen"></canvas>
+
+  <!-- ============ TOP HUD ============ -->
+  <div id="hud" class="panel">
+    <div class="logo">EEL<span>.CO</span></div>
+    <div class="res" id="res-money" title="Money — earned by shipping goods at the Dock">
+      <i class="ico ico-money"></i><b>0</b>
+      <em id="rate-money">+0/S</em>
+    </div>
+    <div class="res" id="res-gear" title="Gears — banked at the Vault, spent on buildings &amp; research">
+      <i class="ico ico-gear"></i><b>0</b>
+    </div>
+    <div class="res" id="res-part" title="Machine Parts — banked at the Vault, spent on upgrades">
+      <i class="ico ico-part"></i><b>0</b>
+    </div>
+    <div class="res" id="res-core" title="Volt Cores — endgame currency banked at the Vault">
+      <i class="ico ico-core"></i><b>0</b>
+    </div>
+    <div class="power" id="power" title="Power grid: draw vs capacity. Brownouts slow every machine.">
+      <div class="pwr-bar"><div class="pwr-fill" id="pwr-fill"></div><div class="pwr-txt" id="pwr-txt">0 / 0 EW</div></div>
+    </div>
+    <div class="spacer"></div>
+    <div class="btns">
+      <button class="btn" id="btn-tech" title="Research tree (T)">RESEARCH</button>
+      <button class="btn" id="btn-stats" title="Factory stats (V)">STATS</button>
+      <button class="btn" id="btn-speed" title="Game speed (Space to pause)">1x</button>
+      <button class="btn" id="btn-sound" title="Sound (M)">SFX</button>
+      <button class="btn" id="btn-help" title="Help (H)">?</button>
+    </div>
+  </div>
+
+  <!-- ============ QUESTS ============ -->
+  <div id="quests" class="panel">
+    <div class="q-head"><span>DIRECTIVES</span><button id="q-toggle" class="mini">–</button></div>
+    <ul id="q-list"></ul>
+  </div>
+
+  <!-- ============ INSPECTOR ============ -->
+  <div id="inspector" class="panel hidden"></div>
+
+  <!-- ============ HOTBAR ============ -->
+  <div id="hotbar" class="panel">
+    <div id="hotbar-cats"></div>
+    <div id="hotbar-items"></div>
+  </div>
+
+  <!-- ============ TOOLTIP ============ -->
+  <div id="tooltip" class="panel hidden"></div>
+
+  <!-- ============ MODALS ============ -->
+  <div id="modal-wrap" class="hidden">
+    <div id="modal" class="panel"></div>
+  </div>
+
+  <div id="toasts"></div>
+</div>
+<script type="module" src="src/main.js"></script>
+<noscript><p style="color:#9fe">Eel.co needs JavaScript enabled.</p></noscript>
+</body>
+</html>
