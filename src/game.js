@@ -112,8 +112,8 @@ export class Game {
     this.stats.shipped++;
     this.stats.sold[itemId] = (this.stats.sold[itemId] || 0) + 1;
     this.rateWindow.push([this.time, value]);
-    this.floatText(dock.x * TILE + 24, dock.y * TILE + 6, '+$' + value, '#ffc447');
-    this.burst(dock.x * TILE + 24, dock.y * TILE + 16, '#ffd76a', 4);
+    this.floatText(dock.x * TILE + 24, dock.y * TILE + 4, '+$' + value, '#ffc447');
+    this.coins(dock.x * TILE + 24, dock.y * TILE + 30, value > 100 ? 5 : 3);
     sfx('sell', 0.05);
     this.bus.emit('resources');
   }
@@ -123,14 +123,25 @@ export class Game {
     this[itemId] += 1;
     this.stats.banked[itemId] = (this.stats.banked[itemId] || 0) + 1;
     const col = itemId === 'gear' ? '#f3cd7e' : itemId === 'part' ? '#dfe9f2' : '#c79bff';
-    this.floatText(vault.x * TILE + 24, vault.y * TILE + 6, '+1 ' + ITEMS[itemId].name.split(' ').pop(), col);
-    this.burst(vault.x * TILE + 24, vault.y * TILE + 16, col, 3);
+    this.floatText(vault.x * TILE + 24, vault.y * TILE + 4, '+1 ' + ITEMS[itemId].name.split(' ').pop(), col);
+    this.burst(vault.x * TILE + 24, vault.y * TILE + 22, col, 4, 'spark');
+    this.ring(vault.x * TILE + 24, vault.y * TILE + 24, col, 14);
     sfx('bank', 0.08);
     this.bus.emit('resources');
   }
 
-  onProduced(itemId) {
+  onProduced(itemId, e) {
     this.stats.produced[itemId] = (this.stats.produced[itemId] || 0) + 1;
+    // a small puff of steam each time a craft lands, throttled so a big
+    // factory at 4x speed cannot flood the particle buffer
+    if (e && this.particles.length < 220) {
+      const cx = e.x * TILE + (e.w * TILE) / 2;
+      const cy = e.y * TILE + 6;
+      this.particles.push({
+        x: cx + (this.rand() - 0.5) * 8, y: cy, vx: (this.rand() - 0.5) * 8, vy: -16 - this.rand() * 10,
+        life: 0.5, max: 0.5, color: '#bfe9ff', size: 2, kind: 'dust',
+      });
+    }
   }
 
   // ----------------------------------------------------------------- building
@@ -153,7 +164,11 @@ export class Game {
     if (!e) return { ok: false, why: 'CANNOT BUILD HERE' };
     if (!isRotate) {
       sfx(def.kind === 'belt' ? 'belt' : 'place', def.kind === 'belt' ? 0.04 : 0.02);
-      if (def.kind !== 'belt') this.burst(x * TILE + (def.w * TILE) / 2, y * TILE + (def.h * TILE) / 2, '#9fd8ee', 10);
+      if (def.kind !== 'belt') {
+        const cx = x * TILE + (def.w * TILE) / 2, cy = y * TILE + (def.h * TILE) / 2;
+        this.burst(cx, cy, '#9fd8ee', 12);
+        this.ring(cx, cy, '#7ef7ff', 30);
+      }
     }
     this.bus.emit('built', e);
     return { ok: true, entity: e };
@@ -171,7 +186,8 @@ export class Game {
       for (const [k, v] of Object.entries(tierCost(def, t))) refund[k] = (refund[k] || 0) + Math.floor(v * 0.5);
     this.grant(refund);
     sfx('remove', 0.03);
-    this.burst(x * TILE + 8, y * TILE + 8, '#8fa8b8', 8);
+    this.burst(x * TILE + 8, y * TILE + 8, '#8fa8b8', 10);
+    this.burst(x * TILE + 8, y * TILE + 8, '#5b6b78', 6, 'dust');
     this.bus.emit('built', null);
     return true;
   }
@@ -184,7 +200,8 @@ export class Game {
     e.tier++;
     sfx('upgrade');
     this.floatText(e.x * TILE + (e.w * TILE) / 2, e.y * TILE, 'MK ' + 'I'.repeat(e.tier + 1), '#7ef7ff');
-    this.burst(e.x * TILE + (e.w * TILE) / 2, e.y * TILE + 16, '#7ef7ff', 14);
+    this.burst(e.x * TILE + (e.w * TILE) / 2, e.y * TILE + 16, '#7ef7ff', 16, 'spark');
+    this.ring(e.x * TILE + (e.w * TILE) / 2, e.y * TILE + 24, '#7ef7ff', 34);
     this.toast(`${def.name} upgraded to Mk ${'I'.repeat(e.tier + 1)}`, 'good');
     this.bus.emit('resources');
     return true;
@@ -223,16 +240,39 @@ export class Game {
     if (this.effects.length > 60) this.effects.shift();
   }
 
-  burst(x, y, color, n = 8) {
+  burst(x, y, color, n = 8, kind = 'dust') {
     for (let i = 0; i < n; i++) {
       const a = this.rand() * Math.PI * 2;
       const s = 8 + this.rand() * 34;
       this.particles.push({
         x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 12,
-        life: 0.4 + this.rand() * 0.5, max: 0.9, color, size: this.rand() < 0.4 ? 2 : 1,
+        life: 0.4 + this.rand() * 0.5, max: 0.9, color, size: this.rand() < 0.4 ? 2 : 1, kind,
       });
     }
-    if (this.particles.length > 400) this.particles.splice(0, this.particles.length - 400);
+    this.trimParticles();
+  }
+
+  /** Expanding pixel ring — used for placements and upgrades. */
+  ring(x, y, color, size = 18) {
+    this.particles.push({ x, y, vx: 0, vy: 0, life: 0.45, max: 0.45, color, size, kind: 'ring' });
+    this.trimParticles();
+  }
+
+  /** Coins arcing up out of the Dock on every sale. */
+  coins(x, y, n = 3) {
+    for (let i = 0; i < n; i++) {
+      this.particles.push({
+        x: x + (this.rand() - 0.5) * 10, y,
+        vx: (this.rand() - 0.5) * 26, vy: -34 - this.rand() * 26,
+        life: 0.6 + this.rand() * 0.3, max: 0.9, color: this.rand() < 0.5 ? '#ffe58a' : '#ffc447',
+        size: 2, kind: 'spark',
+      });
+    }
+    this.trimParticles();
+  }
+
+  trimParticles() {
+    if (this.particles.length > 420) this.particles.splice(0, this.particles.length - 420);
   }
 
   toast(text, kind = '') { this.bus.emit('toast', { text, kind }); }

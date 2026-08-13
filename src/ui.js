@@ -3,12 +3,16 @@
 
 import { BUILDINGS, CATEGORIES, HOTBAR, costText, tierCost, TIER_COUNT, TIER_SPEED, TIER_DRAW } from './buildings.js';
 import { ITEMS, itemIconEl } from './items.js';
-import { thumbEl } from './sprites.js';
+import { thumbEl, uiIconEl } from './sprites.js';
 import { TECH, TIER_NAMES, techAvailable } from './research.js';
 import { fmtNum, fmtRate, fmtTime } from './util.js';
 import { audio, sfx } from './audio.js';
 
 const $ = (sel) => document.querySelector(sel);
+
+const CAT_ICONS = {
+  logistics: 'logistics', power: 'power', eels: 'eel', refine: 'refine', assembly: 'assembly',
+};
 
 export class UI {
   constructor(game) {
@@ -23,6 +27,7 @@ export class UI {
       tooltip: $('#tooltip'), modalWrap: $('#modal-wrap'), modal: $('#modal'),
       toasts: $('#toasts'), quests: $('#q-list'), speed: $('#btn-speed'), sound: $('#btn-sound'),
     };
+    this.mountIcons();
     this.buildCats();
     this.refreshHotbar();
     this.refreshQuests();
@@ -34,6 +39,17 @@ export class UI {
     game.bus.on('quests', () => this.refreshQuests());
     game.bus.on('resources', () => this.refreshHotbar());
     game.bus.on('research', () => { this.refreshHotbar(); if (this.modalOpen === 'tech') this.openModal('tech'); });
+  }
+
+  /** Replace every [data-icon] placeholder with a baked pixel-art canvas. */
+  mountIcons() {
+    for (const el of document.querySelectorAll('[data-icon]')) {
+      if (el.dataset.iconMounted) continue;      // never stack on repeat calls
+      el.dataset.iconMounted = '1';
+      const icon = uiIconEl(el.dataset.icon, 1);
+      if (el.tagName === 'I') el.replaceChildren(icon);
+      else el.insertBefore(icon, el.firstChild);
+    }
   }
 
   bindChrome() {
@@ -57,10 +73,10 @@ export class UI {
 
   refreshHUD() {
     const g = this.game;
-    this.el.money.textContent = fmtNum(g.money);
-    this.el.gear.textContent = fmtNum(g.gear);
-    this.el.part.textContent = fmtNum(g.part);
-    this.el.core.textContent = fmtNum(g.core);
+    this.setRes(this.el.money, fmtNum(g.money));
+    this.setRes(this.el.gear, fmtNum(g.gear));
+    this.setRes(this.el.part, fmtNum(g.part));
+    this.setRes(this.el.core, fmtNum(g.core));
     this.el.rate.textContent = '+' + fmtRate(g.moneyRate) + '/S';
 
     const { powerCap, powerDraw } = g.world;
@@ -70,6 +86,16 @@ export class UI {
     this.el.pwrTxt.textContent = `${Math.round(powerDraw)} / ${Math.round(powerCap)} EW`;
   }
 
+  /** Write a resource value, pulsing the chip when it actually changes. */
+  setRes(el, text) {
+    if (el.textContent === text) return;
+    el.textContent = text;
+    const chip = el.parentElement;
+    chip.classList.remove('flash');
+    void chip.offsetWidth;   // restart the CSS animation
+    chip.classList.add('flash');
+  }
+
   // ----------------------------------------------------------------- hotbar
 
   buildCats() {
@@ -77,7 +103,8 @@ export class UI {
     for (const c of CATEGORIES) {
       const b = document.createElement('button');
       b.className = 'cat' + (c.id === this.cat ? ' on' : '');
-      b.textContent = c.name;
+      b.appendChild(uiIconEl(CAT_ICONS[c.id] || 'help', 1));
+      b.appendChild(document.createTextNode(c.name));
       b.onclick = () => { this.cat = c.id; this.buildCats(); this.refreshHotbar(); };
       this.el.cats.appendChild(b);
     }
@@ -127,7 +154,11 @@ export class UI {
   buildingTooltip(def, locked) {
     const g = this.game;
     const div = document.createElement('div');
-    div.appendChild(Object.assign(document.createElement('h4'), { textContent: def.name }));
+    const head = document.createElement('div');
+    head.className = 'tt-head';
+    head.appendChild(thumbEl(def.id, 24));
+    head.appendChild(Object.assign(document.createElement('h4'), { textContent: def.name }));
+    div.appendChild(head);
     div.appendChild(Object.assign(document.createElement('div'), { className: 'desc', textContent: def.desc || '' }));
 
     const line = (k, v) => {
@@ -183,8 +214,12 @@ export class UI {
     box.innerHTML = '';
 
     const head = document.createElement('div');
-    head.innerHTML = `<h3>${def.name}${e.tier ? ' MK ' + 'I'.repeat(e.tier + 1) : ''}</h3>
+    head.className = 'ins-head';
+    head.appendChild(thumbEl(def.id, 28));
+    const ht = document.createElement('div');
+    ht.innerHTML = `<h3>${def.name}${e.tier ? ' MK ' + 'I'.repeat(e.tier + 1) : ''}</h3>
       <div class="sub">${def.desc || ''}</div>`;
+    head.appendChild(ht);
     box.appendChild(head);
 
     const row = (k, v, cls = '') => {
@@ -498,7 +533,8 @@ export class UI {
   toast(text, kind = '') {
     const t = document.createElement('div');
     t.className = 'toast ' + kind;
-    t.textContent = text;
+    t.appendChild(uiIconEl(kind === 'bad' ? 'help' : kind === 'good' ? 'flask' : 'bolt', 1));
+    t.appendChild(document.createTextNode(text));
     this.el.toasts.appendChild(t);
     setTimeout(() => {
       t.style.transition = 'opacity .3s';

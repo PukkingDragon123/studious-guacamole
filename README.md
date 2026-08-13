@@ -82,10 +82,15 @@ new shift.
 
 Vanilla JavaScript, one `<canvas>`, zero dependencies and zero asset files.
 
-* **Every pixel is procedural.** Machine chassis are baked once into 48×48 offscreen
-  canvases (`src/sprites.js`); eels, flames, cogs, cranes and belt treads are painted
-  live on top each frame. Item icons are hand-placed 8×8 rectangles, and in-world
+* **Every pixel is procedural.** Machine chassis, belt tiles, item icons and UI icons
+  are baked once into offscreen canvases (`src/sprites.js`); eels, flames, cogs,
+  cranes, gauge needles and lightning are painted live on top each frame. In-world
   text uses a 5×7 bitmap font (`src/font.js`).
+* **One house art style.** Every solid form carries a 1px black contour, bodies are
+  shaded in four tiers (highlight / light / base / shadow), and eyes get a lavender
+  glint over a navy pupil. Eels are built from a spine of columns — contour pass
+  first, then shading, then outlined dorsal, anal, pectoral and fan-tail fins — so
+  they wriggle without ever breaking silhouette.
 * **Honest pixels.** The world renders into a low-resolution buffer at 1 world pixel
   = 1 buffer pixel, then blits to the visible canvas with nearest-neighbour scaling —
   so there are no half-pixel seams or smoothing at any zoom level.
@@ -93,6 +98,10 @@ Vanilla JavaScript, one `<canvas>`, zero dependencies and zero asset files.
   of render rate, so belts and machines behave identically at any frame rate.
 * **Belt transport** models each item's position along its tile with a minimum
   spacing, so congestion, merges and back-pressure emerge rather than being faked.
+* **Effects tied to state, not decoration.** Chimneys bubble only while a furnace is
+  running, drills kick grit, overclocked machines crackle, coins arc out of the Dock
+  on every sale, gauge needles track the work cycle, and the whole screen dims and
+  strobes during a brownout.
 
 ### Source layout
 
@@ -104,7 +113,7 @@ Vanilla JavaScript, one `<canvas>`, zero dependencies and zero asset files.
 | `src/render.js` | parallax reef, factory backdrop, machines, minimap |
 | `src/sprites.js` | procedural pixel-art sprite baker |
 | `src/buildings.js` | building catalogue and recipes |
-| `src/items.js` | item catalogue and 8×8 icons |
+| `src/items.js` | item catalogue and outlined 10×10 icons |
 | `src/research.js` | tech tree and multiplier stacking |
 | `src/ui.js` | HUD, hotbar, inspector, modals |
 | `src/input.js` | camera, placement, belt dragging |

@@ -3,7 +3,8 @@
 // nearest-neighbour scaling. That is what keeps the pixel art honest: no
 // half-pixel seams, no smoothing, at any zoom level.
 
-import { TILE, machineSprite, windowRect, drawEel, drawBelt, drawCog, drawBolt, px, shade } from './sprites.js';
+import { TILE, machineSprite, windowRect, drawEel, drawBelt, drawCog, drawBolt, drawNeedle,
+         gaugePos, outlined, px, shade, OUTLINE } from './sprites.js';
 import { BUILDINGS, TIER_SPEED } from './buildings.js';
 import { drawItem, ITEMS } from './items.js';
 import { drawText } from './font.js';
@@ -102,6 +103,7 @@ export class Renderer {
 
     g.restore();
 
+    this.drawBrownout(g, t);
     this.drawMinimap(g, view);
     this.blit();
   }
@@ -402,11 +404,11 @@ export class Renderer {
       for (const it of b.items) {
         // items travel from the entry edge to the exit edge along the belt axis
         let fx, fy;
-        if (d.dx === 1) { fx = wx + it.t * TILE - 4; fy = wy + 4; }
-        else if (d.dx === -1) { fx = wx + (1 - it.t) * TILE - 4; fy = wy + 4; }
-        else if (d.dy === 1) { fx = wx + 4; fy = wy + it.t * TILE - 4; }
-        else { fx = wx + 4; fy = wy + (1 - it.t) * TILE - 4; }
-        px(g, Math.round(fx) + 1, Math.round(fy) + 7, 7, 1, '#00000055');
+        if (d.dx === 1) { fx = wx + it.t * TILE - 5; fy = wy + 3; }
+        else if (d.dx === -1) { fx = wx + (1 - it.t) * TILE - 5; fy = wy + 3; }
+        else if (d.dy === 1) { fx = wx + 3; fy = wy + it.t * TILE - 5; }
+        else { fx = wx + 3; fy = wy + (1 - it.t) * TILE - 5; }
+        px(g, Math.round(fx) + 2, Math.round(fy) + 9, 7, 1, '#00000055');
         drawItem(g, it.id, Math.round(fx), Math.round(fy));
       }
     }
@@ -422,6 +424,7 @@ export class Renderer {
       const def = BUILDINGS[e.defId];
       g.drawImage(machineSprite(e.defId), wx, wy);
       this.drawLive(g, e, def, wx, wy, t);
+      this.drawMachineFx(g, e, def, wx, wy, t);
       this.drawStatus(g, e, def, wx, wy, t);
     }
   }
@@ -444,12 +447,13 @@ export class Renderer {
         this.tankBubbles(g, e, rx, ry, r, anim);
         const flick = 0.55 + Math.abs(Math.sin(anim * 7 + e.phase)) * 0.45;
         drawEel(g, {
-          x: rx + r.w / 2, y: ry + r.h / 2 + Math.sin(anim * 1.3 + e.phase) * 3,
-          len: def.big ? 34 : 27, thick: def.big ? 6 : 5,
-          color: shade(def.eel || '#f2e35c', flick * 0.3 - 0.1),
-          t: anim, phase: e.phase, amp: 3.5, speed: 3.4,
+          x: rx + r.w / 2, y: ry + r.h / 2 + Math.sin(anim * 1.3 + e.phase) * 2,
+          len: def.big ? 34 : 28, thick: def.big ? 7 : 6,
+          color: shade(def.eel || '#f2e35c', flick * 0.24 - 0.08),
+          t: anim, phase: e.phase, amp: 3, speed: 3.4,
+          facing: Math.cos(anim * 0.7 + e.phase) > 0 ? 1 : -1, charged: powered,
         });
-        if (def.big) drawEel(g, { x: rx + r.w / 2 - 4, y: ry + 6, len: 24, thick: 4, color: shade(def.eel, -0.15), t: anim, phase: e.phase + 2, amp: 2.5, speed: 4, facing: -1 });
+        if (def.big) drawEel(g, { x: rx + r.w / 2 - 4, y: ry + 5, len: 22, thick: 4, color: shade(def.eel, -0.15), t: anim, phase: e.phase + 2, amp: 2, speed: 4, facing: -1, charged: powered });
         // internal arcs
         for (let i = 0; i < 2; i++) {
           if ((Math.sin(anim * 9 + i * 2 + e.phase) > 0.72)) {
@@ -461,29 +465,44 @@ export class Renderer {
       case 'tank': {
         this.tankBubbles(g, e, rx, ry, r, anim);
         const swim = Math.sin(anim * 0.9 + e.phase);
-        const facing = swim > 0 ? 1 : -1;
+        const facing = Math.cos(anim * 0.9 + e.phase) > 0 ? 1 : -1;
         drawEel(g, {
-          x: rx + r.w / 2 + swim * (r.w / 2 - 12), y: ry + r.h / 2 + Math.sin(anim * 1.7 + e.phase) * 4,
-          len: 26, thick: 5, color: def.eel || '#7bd66a',
+          x: rx + r.w / 2 + swim * (r.w / 2 - 13), y: ry + r.h / 2 + 1 + Math.sin(anim * 1.7 + e.phase) * 3,
+          len: 28, thick: 6, color: def.eel || '#7bd66a',
           t: anim, phase: e.phase, amp: 3, speed: 3, facing,
         });
+        const swim2 = Math.sin(anim * 1.2 + e.phase + 2);
         drawEel(g, {
-          x: rx + r.w / 2 - swim * (r.w / 2 - 10), y: ry + 7 + Math.cos(anim * 1.2 + e.phase) * 3,
-          len: 16, thick: 3, color: shade(def.eel || '#7bd66a', -0.2),
-          t: anim, phase: e.phase + 1.5, amp: 2, speed: 3.6, facing: -facing,
+          x: rx + r.w / 2 - swim2 * (r.w / 2 - 10), y: ry + 6 + Math.cos(anim * 1.2 + e.phase) * 2,
+          len: 17, thick: 4, color: shade(def.eel || '#7bd66a', -0.18),
+          t: anim, phase: e.phase + 1.5, amp: 2, speed: 3.6,
+          facing: Math.cos(anim * 1.2 + e.phase + 2) > 0 ? -1 : 1,
         });
         break;
       }
       case 'furnace': {
-        const heat = e.active ? 1 : 0.25;
-        const flick = (0.6 + Math.abs(Math.sin(anim * 11 + e.phase)) * 0.4) * heat;
+        const heat = e.active ? 1 : 0.22;
+        const glow = def.glow || '#ff9a3c';
         px(g, rx, ry, r.w, r.h, '#160c08');
-        g.globalAlpha = flick;
-        px(g, rx + 2, ry + r.h - 10, r.w - 4, 9, def.glow || '#ff9a3c');
-        px(g, rx + 4, ry + r.h - 14, r.w - 8, 5, shade(def.glow || '#ff9a3c', 0.35));
-        for (let i = 0; i < 4; i++) {
-          const fy = ry + r.h - 6 - ((anim * 22 + i * 9) % (r.h - 4));
-          px(g, rx + 3 + i * 5, Math.round(fy), 2, 3, shade(def.glow || '#ff9a3c', 0.5));
+        // bed of coals
+        g.globalAlpha = heat;
+        px(g, rx + 1, ry + r.h - 4, r.w - 2, 3, shade(glow, -0.35));
+        px(g, rx + 2, ry + r.h - 3, r.w - 4, 1, glow);
+        // flame tongues licking upward, each with its own beat
+        for (let i = 0; i < 5; i++) {
+          const beat = Math.sin(anim * 9 + i * 1.7 + e.phase);
+          const h = Math.round((3 + beat * 2.4 + (i % 2)) * heat) + 2;
+          const fx = rx + 2 + i * 4;
+          const top = ry + r.h - 4 - h;
+          px(g, fx, top, 3, h, glow);
+          px(g, fx, top, 3, 1, shade(glow, 0.45));
+          px(g, fx + 1, top - 1, 1, 1, shade(glow, 0.6));
+        }
+        // embers drifting up the flue
+        for (let i = 0; i < 3; i++) {
+          const fy = ry + r.h - 6 - ((anim * 20 + i * 11) % (r.h - 3));
+          g.globalAlpha = heat * 0.8;
+          px(g, rx + 4 + i * 6, Math.round(fy), 1, 1, shade(glow, 0.55));
         }
         g.globalAlpha = 1;
         break;
@@ -544,6 +563,53 @@ export class Renderer {
     }
   }
 
+  /**
+   * Effects that live outside the machine window: exhaust bubbles, hot glow,
+   * delivery sparks. Drawn unclipped so they spill into the water.
+   */
+  drawMachineFx(g, e, def, wx, wy, t) {
+    const anim = e.anim;
+    if (def.art === 'furnace' && e.active) {
+      // exhaust bubbles rising out of the chimney and wobbling as they climb
+      for (let i = 0; i < 5; i++) {
+        const life = ((anim * 16 + i * 11) % 34);
+        const bx = wx + 38 + Math.sin((life + i * 3) * 0.25) * 3;
+        const by = wy - life;
+        const s = life < 8 ? 1 : life < 20 ? 2 : 3;
+        g.globalAlpha = clamp(1 - life / 34, 0, 1) * 0.5;
+        px(g, Math.round(bx), Math.round(by), s, s, '#bfe9ff');
+        g.globalAlpha = 1;
+      }
+      // heat spill under the fire door
+      const flick = 0.25 + Math.abs(Math.sin(anim * 9)) * 0.2;
+      g.globalAlpha = flick;
+      px(g, wx + 6, wy + 34, 24, 2, def.glow || '#ff9a3c');
+      g.globalAlpha = 1;
+    }
+    if (def.art === 'tank' && def.drill && e.active) {
+      // grit kicked up by the drill head
+      for (let i = 0; i < 3; i++) {
+        const life = (anim * 9 + i * 5) % 7;
+        g.globalAlpha = 1 - life / 7;
+        px(g, wx + 20 + i * 4 - Math.round(life), wy + 46 + Math.round(life * 0.6), 2, 1, '#6f6350');
+        g.globalAlpha = 1;
+      }
+    }
+    if (e.over) {
+      // overclock: crackle around the housing
+      if (Math.sin(anim * 11 + e.phase) > 0.6) {
+        const sx = wx + 2 + Math.floor(hash2(e.id, Math.floor(anim * 8)) * (e.w * TILE - 4));
+        drawBolt(g, sx, wy - 2, sx + 5, wy + 6, '#ffe066', e.id + 3, 4);
+      }
+    }
+    if (e.kind === 'sink' && e.anim && BUILDINGS[e.defId].sink === 'sell') {
+      // beacon on the dock mast
+      const on = Math.sin(anim * 3) > 0;
+      px(g, wx + 35, wy + 4, 3, 3, on ? '#ff6b5f' : '#5c2a26');
+      if (on) { g.globalAlpha = 0.3; px(g, wx + 33, wy + 2, 7, 7, '#ff6b5f'); g.globalAlpha = 1; }
+    }
+  }
+
   tankBubbles(g, e, rx, ry, r, anim) {
     for (let i = 0; i < 6; i++) {
       const bx = rx + 3 + hash2(e.id, i) * (r.w - 6);
@@ -557,11 +623,23 @@ export class Renderer {
   drawStatus(g, e, def, wx, wy, t) {
     const w = e.w * TILE;
     if (def.recipe) {
-      const bw = w - 8;
-      px(g, wx + 4, wy + e.h * TILE - 6, bw, 4, '#061520');
-      px(g, wx + 4, wy + e.h * TILE - 6, bw, 1, '#00000070');
+      const bw = w - 10;
+      const by = wy + e.h * TILE - 7;
+      outlined(g, [[wx + 5, by, bw, 4, '#061520']]);
       const col = e.status === 'run' ? '#7bd66a' : e.status === 'brownout' ? '#ffc447' : '#3f6d80';
-      px(g, wx + 5, wy + e.h * TILE - 5, Math.max(0, Math.round((bw - 2) * clamp(e.progress, 0, 1))), 2, col);
+      const fill = Math.max(0, Math.round(bw * clamp(e.progress, 0, 1)));
+      if (fill > 0) {
+        px(g, wx + 5, by, fill, 4, col);
+        px(g, wx + 5, by, fill, 1, shade(col, 0.4));
+        px(g, wx + 5, by + 3, fill, 1, shade(col, -0.35));
+      }
+    }
+    // pressure gauge needle sweeps with the work cycle
+    const gp = gaugePos(def);
+    if (gp) {
+      const load = def.recipe ? clamp(e.progress, 0, 1) : (e.kind === 'generator' ? 0.8 : 0.5);
+      const swing = -2.4 + load * 1.9 + Math.sin(t * 6 + e.phase) * (e.active ? 0.12 : 0.02);
+      drawNeedle(g, wx + gp.x, wy + gp.y, swing, e.status === 'brownout' ? '#ff6b5f' : '#ffc447');
     }
     // Mk pips
     if (e.tier > 0) {
@@ -594,32 +672,79 @@ export class Renderer {
     }
   }
 
-  /** Arcs from every generator up to the ceiling bus — the power fantasy. */
+  /** Arcs leaping off every generator into a wall tap — the power fantasy. */
   drawPowerArcs(g, t, camX) {
     const world = this.game.world;
-    const busY = -TILE * 2 - 2;
+    const busY = -TILE * 3 - 6;
     for (const e of world.entities) {
       if (e.kind !== 'generator') continue;
       const wx = e.x * TILE;
       if (wx < camX - 60 || wx > camX + this.viewW + 60) continue;
       const cx = wx + (e.w * TILE) / 2;
-      const strength = 0.5 + Math.abs(Math.sin(t * 3 + e.phase)) * 0.5;
-      if (Math.sin(t * 5 + e.phase * 3) > 0.25) {
-        g.globalAlpha = 0.35 + strength * 0.5;
-        drawBolt(g, cx, e.y * TILE - 2, cx + Math.sin(t + e.phase) * 8, busY + 6, '#9ff0ff', e.id, 7);
+      const topY = e.y * TILE - 2;
+      // arcs jump a short way to a wall tap rather than stretching to the roof,
+      // which keeps them reading as lightning instead of straight beams
+      const tapY = topY - 26;
+      if (Math.sin(t * 5 + e.phase * 3) > 0.2) {
+        const flare = 0.45 + Math.abs(Math.sin(t * 9 + e.phase)) * 0.55;
+        g.globalAlpha = flare;
+        drawBolt(g, cx, topY, cx + Math.sin(t * 2 + e.phase) * 5, tapY, '#dffcff', e.id, 9);
+        g.globalAlpha = flare * 0.5;
+        drawBolt(g, cx - 3, topY, cx + 4, tapY + 6, '#7ef7ff', e.id + 91, 7);
         g.globalAlpha = 1;
       }
-      // glow pad on the bus above the generator
+      // wall tap: insulator cap with a pulsing charge light
+      const pulse = 0.5 + Math.abs(Math.sin(t * 4 + e.phase)) * 0.5;
+      outlined(g, [[Math.round(cx) - 4, tapY - 3, 9, 5, '#123b4d']]);
+      px(g, Math.round(cx) - 3, tapY - 2, 7, 1, '#2b6b80');
+      g.globalAlpha = pulse;
+      px(g, Math.round(cx) - 2, tapY - 1, 5, 2, '#7ef7ff');
+      g.globalAlpha = 1;
+      // and a matching glow where the bus carries it away
       px(g, Math.round(cx) - 3, busY + 4, 6, 2, '#5fd8ef');
     }
   }
 
   drawParticles(g) {
     for (const p of this.game.particles) {
-      g.globalAlpha = clamp(p.life / p.max, 0, 1);
-      px(g, Math.round(p.x), Math.round(p.y), p.size, p.size, p.color);
+      const f = clamp(p.life / p.max, 0, 1);
+      g.globalAlpha = f;
+      if (p.kind === 'ring') {
+        // expanding pixel ring: 8 points stepped around the circle
+        const rad = (1 - f) * p.size;
+        g.fillStyle = p.color;
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * TAU;
+          g.fillRect(Math.round(p.x + Math.cos(a) * rad), Math.round(p.y + Math.sin(a) * rad), 1, 1);
+        }
+      } else if (p.kind === 'spark') {
+        px(g, Math.round(p.x), Math.round(p.y), p.size, p.size, p.color);
+        g.globalAlpha = f * 0.4;
+        px(g, Math.round(p.x) - 1, Math.round(p.y) - 1, p.size + 2, p.size + 2, p.color);
+      } else {
+        px(g, Math.round(p.x), Math.round(p.y), p.size, p.size, p.color);
+      }
     }
     g.globalAlpha = 1;
+  }
+
+  /** Full-screen tint that pulses while the grid is over capacity. */
+  drawBrownout(g, t) {
+    const ratio = this.game.world.powerRatio;
+    if (ratio >= 0.999) return;
+    const sev = 1 - ratio;
+    const flicker = Math.sin(t * 17) > 0.75 ? 0.06 : 0;
+    g.globalAlpha = Math.min(0.42, sev * 0.34 + flicker);
+    g.fillStyle = '#04121c';
+    g.fillRect(0, 0, this.viewW, this.viewH);
+    g.globalAlpha = 1;
+    // warning strobe along the top edge
+    if (Math.sin(t * 5) > 0) {
+      g.globalAlpha = 0.5;
+      px(g, 0, 0, this.viewW, 1, '#ff6b5f');
+      px(g, 0, this.viewH - 1, this.viewW, 1, '#ff6b5f');
+      g.globalAlpha = 1;
+    }
   }
 
   drawFloatText(g) {

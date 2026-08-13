@@ -43,13 +43,13 @@ export const BUILDINGS = {
     name: 'Volt Tank', cat: 'power', kind: 'generator', w: 3, h: 3,
     cost: { money: 120 }, power: -22,
     desc: 'A young electric eel on a coil rig. Feeds 22 EW into the factory grid. Needs no input.',
-    art: 'gen', frame: ['#3f7f96', '#245a6d', '#123340'], eel: '#f2e35c', tank: '#123a4d',
+    art: 'gen', frame: ['#3f7f96', '#245a6d', '#123340'], eel: '#f2e35c', tank: '#17506a',
   },
   dynamo: {
     name: 'Dynamo Reef', cat: 'power', kind: 'generator', w: 3, h: 3,
     cost: { money: 950, gear: 6 }, power: -95, unlock: 'unlock_dynamo',
     desc: 'A whole colony of adult electric eels wired in series. 95 EW.',
-    art: 'gen', frame: ['#4a94ad', '#2b6b80', '#143b4a'], eel: '#ffe066', tank: '#0f4a5e', big: true,
+    art: 'gen', frame: ['#4a94ad', '#2b6b80', '#143b4a'], eel: '#ffe066', tank: '#13607a', big: true,
   },
 
   // ---------------------------------------------------------------- eel tanks
@@ -58,35 +58,35 @@ export const BUILDINGS = {
     cost: { money: 150 }, power: 4,
     recipe: { in: {}, out: { kelp: 1 }, time: 2.5 },
     desc: 'Grazer eels crop the kelp wall and bundle it.',
-    art: 'tank', frame: ['#3f7a52', '#255338', '#12301f'], eel: '#7bd66a', tank: '#123a2a',
+    art: 'tank', frame: ['#3f7a52', '#255338', '#12301f'], eel: '#7bd66a', tank: '#17533c',
   },
   burrow_rig: {
     name: 'Burrow Rig', cat: 'eels', kind: 'machine', w: 3, h: 3,
     cost: { money: 220 }, power: 8,
     recipe: { in: {}, out: { ore: 1 }, time: 2.0 },
     desc: 'A mining eel drills the seabed for nickel ore.',
-    art: 'tank', frame: ['#7a6a4a', '#54462c', '#2c2416'], eel: '#c9a06a', tank: '#3a3020', drill: true,
+    art: 'tank', frame: ['#7a6a4a', '#54462c', '#2c2416'], eel: '#c9a06a', tank: '#4d4029', drill: true,
   },
   sifter: {
     name: 'Sand Sifter', cat: 'eels', kind: 'machine', w: 3, h: 3,
     cost: { money: 260 }, power: 5, unlock: 'unlock_sifter',
     recipe: { in: {}, out: { silica: 1 }, time: 2.2 },
     desc: 'Sand eels strain silica out of the dune floor.',
-    art: 'tank', frame: ['#a08c5c', '#6f5d38', '#3a301c'], eel: '#f2dfa6', tank: '#3d3620',
+    art: 'tank', frame: ['#a08c5c', '#6f5d38', '#3a301c'], eel: '#f2dfa6', tank: '#54492c',
   },
   pearl_reef: {
     name: 'Pearl Reef', cat: 'eels', kind: 'machine', w: 3, h: 3,
     cost: { money: 320 }, power: 6,
     recipe: { in: {}, out: { pearl: 1 }, time: 3.5 },
     desc: 'Pearl eels coax oysters open and carry the pearls out.',
-    art: 'tank', frame: ['#7d6a86', '#54455e', '#2b2231'], eel: '#f3d6ea', tank: '#332a3d',
+    art: 'tank', frame: ['#7d6a86', '#54455e', '#2b2231'], eel: '#f3d6ea', tank: '#453853',
   },
   abyss_bore: {
     name: 'Abyss Bore', cat: 'eels', kind: 'machine', w: 3, h: 3,
     cost: { money: 3200, gear: 15, part: 5 }, power: 30, unlock: 'unlock_abyss',
     recipe: { in: {}, out: { crystal: 1 }, time: 6.0 },
     desc: 'A pressure-hardened eel hauls charged crystal from the trench.',
-    art: 'tank', frame: ['#5b4a86', '#3a2d5e', '#1e1633'], eel: '#c79bff', tank: '#241a3d', drill: true,
+    art: 'tank', frame: ['#5b4a86', '#3a2d5e', '#1e1633'], eel: '#c79bff', tank: '#332553', drill: true,
   },
 
   // ---------------------------------------------------------------- refining

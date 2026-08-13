@@ -159,7 +159,7 @@ export class World {
           e.progress -= 1;
           for (const [k, n] of Object.entries(rec.in)) e.inBuf[k] -= n;
           for (const [k, n] of Object.entries(rec.out))
-            for (let i = 0; i < n; i++) { e.outBuf.push(k); e.produced++; this.game.onProduced(k); }
+            for (let i = 0; i < n; i++) { e.outBuf.push(k); e.produced++; this.game.onProduced(k, e); }
           if (e.progress > 1) e.progress = 1; // never bank more than one extra craft
         }
       } else {
